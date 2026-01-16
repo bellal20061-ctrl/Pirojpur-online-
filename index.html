@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pirojpur Online | Premium</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+    <style>
+        :root { --primary: #10b981; --bg: #022c22; }
+        body {
+            font-family: 'Hind Siliguri', sans-serif;
+            background: var(--bg) url('https://i.postimg.cc/ZKmfc8NL/9f3021504b7dd85086fa8736238f2eba.jpg') center/cover fixed;
+            color: white; overflow-x: hidden; margin: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body::before {
+            content: ""; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(180deg, rgba(2, 44, 34, 0.85) 0%, rgba(2, 44, 34, 0.98) 100%); z-index: -1;
+        }
+
+        .page-entry { animation: slideUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+        .stagger-item { opacity: 0; transform: translateY(20px); transition: all 0.5s ease-out; }
+        .stagger-item.visible { opacity: 1; transform: translateY(0); }
+
+        #splash { background: var(--bg); z-index: 10000; transition: opacity 0.8s ease; }
+        .loader-aura {
+            position: absolute; width: 150px; height: 150px;
+            border: 2px solid rgba(16, 185, 129, 0.2); border-radius: 40%;
+            animation: rotateAura 6s linear infinite;
+        }
+        @keyframes rotateAura { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .ticker-move { display: inline-block; white-space: nowrap; animation: ticker 18s linear infinite; }
+        @keyframes ticker { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
+
+        .glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(25px); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 30px; }
+        .btn-999 { animation: pulseHeart 1.5s infinite; }
+        @keyframes pulseHeart { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4); } 50% { transform: scale(1.05); box-shadow: 0 0 20px 10px rgba(220, 38, 38, 0); } }
+
+        ::-webkit-scrollbar { width: 0px; }
+    </style>
+</head>
+<body>
+
+    <!-- 🚀 SPLASH SCREEN -->
+    <div id="splash" class="fixed inset-0 flex flex-col items-center justify-center">
+        <div class="relative flex items-center justify-center mb-10">
+            <div class="loader-aura"></div>
+            <img src="https://i.postimg.cc/L4ThbS7g/front-line.png" class="w-20 h-20 relative z-10" alt="Logo">
+        </div>
+        <div class="flex items-center gap-3">
+            <img src="https://i.postimg.cc/L4ThbS7g/front-line.png" class="w-8 h-8 opacity-80" alt="Logo">
+            <h1 class="text-3xl font-bold tracking-tighter text-emerald-400">PIROJPUR ONLINE</h1>
+        </div>
+    </div>
+
+    <!-- 🔐 LOGIN PAGE -->
+    <div id="auth-page" class="hidden fixed inset-0 z-[5000] flex items-center justify-center p-8 bg-[#022c22]">
+        <div class="w-full max-w-sm text-center page-entry">
+            <div class="flex items-center justify-center gap-2 mb-12">
+                <img src="https://i.postimg.cc/L4ThbS7g/front-line.png" class="w-10 h-10" alt="Logo">
+                <h1 class="text-3xl font-black italic">PIROJPUR ONLINE</h1>
+            </div>
+            <div class="space-y-4">
+                <input type="text" id="auth-name" class="w-full p-4 rounded-2xl bg-white/5 border border-white/10 outline-none text-center" placeholder="আপনার নাম লিখুন">
+                <input type="number" id="auth-phone" class="w-full p-4 rounded-2xl bg-white/5 border border-white/10 outline-none text-center" placeholder=" 11 ডিজিটের মোবাইল নাম্বার">
+                <input type="password" id="auth-pass" class="w-full p-4 rounded-2xl bg-white/5 border border-white/10 outline-none text-center" placeholder="পাসওয়ার্ড দিন (৬ সংখ্যা)">
+                <button onclick="handleAuth()" class="w-full bg-emerald-600 py-4 rounded-2xl font-bold text-lg mt-4 shadow-2xl active:scale-95 transition-transform">অ্যাপে প্রবেশ করুন</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 📱 MAIN APP -->
+    <div id="main-app" class="hidden min-h-screen flex flex-col">
+        <header class="p-5 flex justify-between items-center bg-emerald-950/40 backdrop-blur-xl sticky top-0 z-40">
+            <div class="flex items-center gap-2">
+                <img src="https://i.postimg.cc/L4ThbS7g/front-line.png" class="w-8 h-8" alt="Logo">
+                <h1 class="text-lg font-bold italic tracking-tighter uppercase">Pirojpur Online</h1>
+            </div>
+            <button onclick="showSection('notifications')" class="relative w-10 h-10 flex items-center justify-center">
+                <i class="fas fa-bell text-xl text-yellow-500"></i>
+                <span id="notif-dot" class="hidden absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border border-emerald-950"></span>
+            </button>
+        </header>
+
+        <div class="px-5 mt-4">
+            <div class="bg-black/40 py-3 rounded-2xl overflow-hidden border border-emerald-500/10">
+                <p id="headline-txt" class="ticker-move text-emerald-300 font-medium px-4">স্বাগতম পিরোজপুর অনলাইন ডিজিটাল ডিরেক্টরিতে।</p>
+            </div>
+        </div>
+
+        <main id="app-content" class="flex-1 p-5 pb-40 overflow-y-auto">
+            
+            <div id="home-view" class="grid grid-cols-2 gap-5">
+                <!-- ১. হসপিটাল -->
+                <div onclick="openService('hospital')" class="glass p-8 flex flex-col items-center stagger-item">
+                    <i class="fas fa-notes-medical text-4xl text-emerald-400 mb-3"></i>
+                    <span class="font-bold text-2xl">হসপিটাল</span>
+                </div>
+                <!-- ২. ফায়ার সার্ভিস (আইকন ফিক্স) -->
+                <div onclick="openService('fire')" class="glass p-8 flex flex-col items-center stagger-item">
+                    <i class="fas fa-fire-extinguisher text-4xl text-orange-400 mb-3"></i>
+                    <span class="font-bold text-xl text-center">ফায়ার সার্ভিস</span>
+                </div>
+                <!-- ৩. পুলিশ -->
+                <div onclick="openService('police')" class="glass p-8 flex flex-col items-center stagger-item">
+                    <i class="fas fa-building-shield text-4xl text-blue-500 mb-3"></i>
+                    <span class="font-bold text-2xl">পুলিশ</span>
+                </div>
+                <!-- ৪. এম্বুলেন্স (নতুন সেকশন) -->
+                <div onclick="openService('ambulance')" class="glass p-8 flex flex-col items-center stagger-item">
+                    <i class="fas fa-ambulance text-4xl text-yellow-400 mb-3"></i>
+                    <span class="font-bold text-2xl text-center">এম্বুলেন্স</span>
+                </div>
+                <!-- ৫. জরুরী বিদ্যুৎ -->
+                <div onclick="openService('electric')" class="glass p-8 flex flex-col items-center stagger-item">
+                    <i class="fas fa-bolt-lightning text-4xl text-yellow-500 mb-3"></i>
+                    <span class="font-bold text-xl text-center">জরুরী বিদ্যুৎ</span>
+                </div>
+                <!-- ৬. ব্লাড -->
+                <div onclick="openService('blood')" class="glass p-8 flex flex-col items-center stagger-item">
+                    <i class="fas fa-droplet text-4xl text-red-500 mb-3"></i>
+                    <span class="font-bold text-2xl">ব্লাড</span>
+                </div>
+                <!-- ৭. শিক্ষা প্রতিষ্ঠান -->
+                <div onclick="openService('education')" class="glass p-8 flex flex-col items-center stagger-item">
+                    <i class="fas fa-school text-4xl text-cyan-400 mb-3"></i>
+                    <span class="font-bold text-xl text-center">শিক্ষা প্রতিষ্ঠান</span>
+                </div>
+                <!-- ৮. পিরোজপুর বার্তা -->
+                <div onclick="openService('news')" class="glass p-8 flex flex-col items-center col-span-2 stagger-item bg-orange-600/10">
+                    <i class="fas fa-bullhorn text-4xl text-orange-400 mb-3"></i>
+                    <span class="font-bold text-2xl text-center">পিরোজপুর বার্তা</span>
+                </div>
+
+                <div class="col-span-2 mt-10 space-y-4 stagger-item">
+                    <a id="fb-link" href="#" target="_blank" class="glass p-5 flex justify-center gap-3 font-bold text-blue-400"><i class="fab fa-facebook-f text-xl"></i> Facebook Group</a>
+                    <a id="wa-link" href="#" target="_blank" class="glass p-5 flex justify-center gap-3 font-bold text-green-400"><i class="fab fa-whatsapp text-xl"></i> WhatsApp Community</a>
+                </div>
+            </div>
+
+            <!-- PROFILE VIEW -->
+            <div id="profile-view" class="hidden page-entry">
+                <div class="glass p-10 text-center relative overflow-hidden">
+                    <div class="w-24 h-24 bg-emerald-600 rounded-[35px] mx-auto mb-6 flex items-center justify-center shadow-2xl border-2 border-emerald-400/30">
+                        <i class="fas fa-user-tie text-4xl"></i>
+                    </div>
+                    <h2 id="user-name-disp" class="text-3xl font-bold tracking-tight">Username</h2>
+                    <p id="user-phone-disp" class="text-emerald-400 font-mono text-lg mt-1 italic">017XXXXXXXX</p>
+                    <div class="mt-4"><span class="px-4 py-1 border border-emerald-500 text-[10px] text-emerald-500 font-black rounded-full uppercase">Verified User</span></div>
+
+                    <div class="mt-12 text-left border-t border-white/10 pt-10">
+                        <div class="flex items-center gap-4 mb-6">
+                            <div class="w-12 h-12 bg-emerald-500 rounded-2xl flex items-center justify-center"><i class="fas fa-id-card text-white"></i></div>
+                            <div>
+                                <p class="text-[10px] text-gray-500 uppercase tracking-widest font-black">App Developer</p>
+                                <h4 id="dev-name" class="text-xl font-bold text-white">Bellal</h4>
+                            </div>
+                        </div>
+                        <a id="dev-btn-link" href="#" target="_blank" class="block w-full bg-white text-black text-center py-4 rounded-3xl font-black text-xs tracking-widest hover:bg-emerald-400 transition-all">VIEW PORTFOLIO</a>
+                    </div>
+                    <button onclick="logout()" class="mt-10 text-red-500/50 text-xs font-bold uppercase tracking-widest">Logout Account</button>
+                </div>
+            </div>
+
+            <!-- DETAILS VIEW -->
+            <div id="details-view" class="hidden">
+                <button onclick="showSection('home')" class="mb-8 w-14 h-14 glass flex items-center justify-center active:scale-90 transition-all"><i class="fas fa-chevron-left text-emerald-400 text-2xl"></i></button>
+                <div id="service-list" class="space-y-4"></div>
+            </div>
+
+            <!-- NOTIFICATIONS -->
+            <div id="notifications-view" class="hidden page-entry">
+                <div class="flex items-center gap-4 mb-8">
+                    <button onclick="showSection('home')" class="w-10 h-10 glass flex items-center justify-center"><i class="fas fa-chevron-left"></i></button>
+                    <h2 class="text-2xl font-bold">Notifications</h2>
+                </div>
+                <div id="notif-list" class="space-y-4"></div>
+            </div>
+        </main>
+
+        <nav class="fixed bottom-0 w-full max-w-lg left-1/2 -translate-x-1/2 bg-[#022c22]/80 backdrop-blur-3xl p-6 flex justify-around rounded-t-[50px] z-50 shadow-[0_-20px_50px_rgba(0,0,0,0.5)]">
+            <button onclick="showSection('home')" class="text-emerald-400 text-2xl hover:scale-110 transition-all"><i class="fas fa-home"></i></button>
+            <div class="flex flex-col items-center">
+                <button onclick="window.location.href='tel:999'" class="btn-999 bg-red-600 w-16 h-16 rounded-[22px] -mt-16 flex items-center justify-center border-[6px] border-[#022c22] shadow-2xl">
+                    <i class="fas fa-phone-alt text-white text-xl"></i>
+                </button>
+                <span class="text-red-500 font-black text-xs mt-2 italic">999</span>
+            </div>
+            <button onclick="showSection('profile')" class="text-gray-500 text-2xl hover:scale-110 transition-all"><i class="fas fa-user-circle"></i></button>
+        </nav>
+    </div>
+
+    <!-- MAP OVERLAY -->
+    <div id="map-overlay" class="hidden fixed inset-0 z-[10000] bg-black/95 flex flex-col p-4">
+        <button onclick="closeMap()" class="self-end text-white text-4xl mb-4 p-4">&times;</button>
+        <iframe id="map-iframe" class="w-full flex-1 rounded-[40px] border-0" src=""></iframe>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBjOOHNEOxrOOLHFjlViispJXwYKgDrCEU",
+            authDomain: "pirojpur-online.firebaseapp.com",
+            projectId: "pirojpur-online",
+            storageBucket: "pirojpur-online.firebasestorage.app",
+            messagingSenderId: "438031687564",
+            appId: "1:438031687564:web:25060d25c19cc8308e00a9"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        let appData = {};
+        let currentUser = JSON.parse(localStorage.getItem('piroUser'));
+
+        db.ref('piroAppV3').on('value', (snap) => {
+            appData = snap.val() || { services: {}, notifications: [] };
+            document.getElementById('headline-txt').innerText = appData.headline || "";
+            document.getElementById('dev-name').innerText = appData.devName || "Bellal";
+            document.getElementById('dev-btn-link').href = appData.devLink || "#";
+            document.getElementById('fb-link').href = appData.fbLink || "#";
+            document.getElementById('wa-link').href = appData.waLink || "#";
+            if(appData.notifications && Object.keys(appData.notifications).length > 0) {
+                document.getElementById('notif-dot').classList.remove('hidden');
+            }
+        });
+
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                document.getElementById('splash').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('splash').style.display = 'none';
+                    if(currentUser) {
+                        document.getElementById('main-app').classList.remove('hidden');
+                        updateProfileUI();
+                        staggerCards();
+                    } else {
+                        document.getElementById('auth-page').classList.remove('hidden');
+                    }
+                }, 800);
+            }, 3000);
+        });
+
+        function staggerCards() {
+            const items = document.querySelectorAll('.stagger-item');
+            items.forEach((item, index) => {
+                setTimeout(() => { item.classList.add('visible'); }, index * 100);
+            });
+        }
+
+        function handleAuth() {
+            const name = document.getElementById('auth-name').value;
+            const phone = document.getElementById('auth-phone').value;
+            const pass = document.getElementById('auth-pass').value;
+            if(!name || phone.length !== 11 || pass.length !== 6) { alert("দয়া করে সব তথ্য সঠিকভাবে দিন।"); return; }
+            db.ref('users/' + phone).once('value', (snap) => {
+                if(snap.exists() && snap.val().pass === pass) { saveAndStart(snap.val()); }
+                else if(snap.exists()) { alert("ভুল পাসওয়ার্ড!"); }
+                else {
+                    const userData = { name, phone, pass };
+                    db.ref('users/' + phone).set(userData).then(() => saveAndStart(userData));
+                }
+            });
+        }
+
+        function saveAndStart(user) { localStorage.setItem('piroUser', JSON.stringify(user)); location.reload(); }
+        function updateProfileUI() {
+            document.getElementById('user-name-disp').innerText = currentUser.name;
+            document.getElementById('user-phone-disp').innerText = currentUser.phone;
+        }
+        function logout() { localStorage.removeItem('piroUser'); location.reload(); }
+
+        function showSection(id) {
+            ['home-view', 'profile-view', 'details-view', 'notifications-view'].forEach(v => document.getElementById(v).classList.add('hidden'));
+            document.getElementById(id + '-view').classList.remove('hidden');
+            if(id === 'home') staggerCards();
+            if(id === 'notifications') renderNotifications();
+            window.scrollTo(0,0);
+        }
+
+        function openService(cat) {
+            const list = document.getElementById('service-list');
+            list.innerHTML = "";
+            showSection('details');
+            const data = appData.services ? appData.services[cat] : [];
+            if(!data || data.length === 0) { list.innerHTML = "<p class='text-center opacity-30 py-20 text-xl font-bold'>তথ্য পাওয়া যায়নি</p>"; return; }
+            
+            data.forEach((item, index) => {
+                let mapBtn = "";
+                if(cat === 'education' && item.map && item.map.trim() !== "") {
+                    mapBtn = `<button onclick="openMap('${item.map}')" class="w-12 h-12 bg-blue-500/20 rounded-2xl flex items-center justify-center mr-3"><i class="fas fa-location-dot text-blue-400"></i></button>`;
+                }
+                let callBtn = `<a href="tel:${item.num}" class="w-14 h-14 bg-emerald-600 rounded-2xl flex items-center justify-center shadow-xl"><i class="fas fa-phone-alt"></i></a>`;
+                if(cat === 'news') callBtn = `<i class="fas fa-circle-info text-orange-400 text-3xl"></i>`;
+
+                const card = document.createElement('div');
+                card.className = "glass p-6 flex justify-between items-center stagger-item";
+                card.innerHTML = `<div class="flex-1 pr-4"><h4 class="text-2xl font-bold text-emerald-400 mb-1">${item.name}</h4><p class="text-xs text-gray-500 font-medium tracking-wide">${cat==='news' ? item.num : 'Pirojpur Digital Service'}</p></div><div class="flex items-center">${mapBtn}${callBtn}</div>`;
+                list.appendChild(card);
+                setTimeout(() => { card.classList.add('visible'); }, index * 80);
+            });
+        }
+
+        function renderNotifications() {
+            const div = document.getElementById('notif-list');
+            div.innerHTML = "";
+            const notifs = appData.notifications || {};
+            const keys = Object.keys(notifs).reverse();
+            if(keys.length === 0) div.innerHTML = "<p class='text-center opacity-30 text-xl font-bold'>কোন নোটিফিকেশন নেই</p>";
+            keys.forEach(k => {
+                const n = notifs[k];
+                div.innerHTML += `<div class="glass p-6 border-l-4 border-yellow-500"><h4 class="font-bold text-yellow-400 text-xl mb-2">${n.title}</h4><p class="text-lg opacity-80 leading-relaxed">${n.msg}</p><span class="text-[10px] text-gray-500 block mt-4 font-bold uppercase tracking-widest">${n.time || ''}</span></div>`;
+            });
+            document.getElementById('notif-dot').classList.add('hidden');
+        }
+
+        function openMap(url) {
+            document.getElementById('map-iframe').src = url;
+            document.getElementById('map-overlay').classList.remove('hidden');
+        }
+        function closeMap() {
+            document.getElementById('map-overlay').classList.add('hidden');
+            document.getElementById('map-iframe').src = "";
+        }
+    </script>
+</body>
+</html>
